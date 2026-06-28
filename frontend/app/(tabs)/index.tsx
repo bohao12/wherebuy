@@ -155,7 +155,7 @@ export default function CouponsScreen() {
       {/* Hero Section */}
       <Animated.View entering={FadeInDown.delay(200).springify()} style={styles.heroCard}>
         <Text style={styles.heroEmoji}>🎯</Text>
-        <Text style={styles.heroTitle}>AI Coupon Hunter</Text>
+        <Text style={styles.heroTitle}>AI WhereBuy</Text>
         <Text style={styles.heroSubtitle}>
           Automatically search, navigate, and collect coupons from Chinese e-commerce platforms
         </Text>

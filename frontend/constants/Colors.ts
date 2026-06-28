@@ -1,5 +1,5 @@
 /**
- * Design tokens for the Coupon Hunter app.
+ * Design tokens for the WhereBuy app.
  * Premium dark theme with Chinese e-commerce brand accent colors.
  */
 

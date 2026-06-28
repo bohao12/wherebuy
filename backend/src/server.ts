@@ -1,5 +1,5 @@
 /**
- * Coupon Hunter - Backend Server
+ * WhereBuy - Backend Server
  *
  * Express + WebSocket server for dispatching automation tasks,
  * managing browser sessions, and streaming real-time updates to the frontend.
@@ -240,7 +240,7 @@ async function runAutomation(task: AutomationTask) {
 const PORT = parseInt(process.env.PORT || '3001', 10);
 
 server.listen(PORT, () => {
-  console.log(`\n🎯 Coupon Hunter Backend running on http://localhost:${PORT}`);
+  console.log(`\n🎯 WhereBuy Backend running on http://localhost:${PORT}`);
   console.log(`📡 WebSocket server ready`);
   console.log(`🌐 API docs: http://localhost:${PORT}/api/health\n`);
 });

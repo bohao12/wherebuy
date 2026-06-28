@@ -67,7 +67,7 @@ export default function SettingsScreen() {
             />
           </View>
           <Text style={styles.hint}>
-            The address of your Coupon Hunter automation backend
+            The address of your WhereBuy automation backend
           </Text>
         </View>
       </Animated.View>
@@ -173,7 +173,7 @@ export default function SettingsScreen() {
       <Animated.View entering={FadeInDown.delay(500)}>
         <Text style={styles.sectionTitle}>ℹ️ About</Text>
         <View style={styles.card}>
-          <Text style={styles.aboutTitle}>Coupon Hunter v1.0.0</Text>
+          <Text style={styles.aboutTitle}>WhereBuy v1.0.0</Text>
           <Text style={styles.aboutDesc}>
             AI-powered automated coupon & voucher collector for Chinese e-commerce platforms.
             Uses Vision-Language Models for intelligent page analysis and Playwright Stealth

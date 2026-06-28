@@ -1,5 +1,5 @@
 {
-  "name": "coupon-hunter-backend",
+  "name": "wherebuy-backend",
   "version": "1.0.0",
   "description": "AI-powered coupon and voucher collector automation backend",
   "main": "dist/server.js",

@@ -1,11 +1,11 @@
 {
   "expo": {
-    "name": "Coupon Hunter",
-    "slug": "coupon-hunter",
+    "name": "WhereBuy",
+    "slug": "wherebuy",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
-    "scheme": "coupon-hunter",
+    "scheme": "wherebuy",
     "userInterfaceStyle": "dark",
     "ios": {
       "supportsTablet": true

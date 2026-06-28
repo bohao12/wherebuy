@@ -1,11 +1,11 @@
-# 🎯 Coupon Hunter
+# 🎯 WhereBuy
 
 AI-powered automated coupon & voucher collector for Chinese e-commerce platforms.
 
 ## Architecture
 
 ```
-coupon-hunter/
+wherebuy/
 ├── frontend/          # Expo / React Native app (Web + Mobile)
 │   ├── app/(tabs)/    # Tab screens (Coupons, Tasks, History, Settings)
 │   ├── services/      # API & WebSocket client

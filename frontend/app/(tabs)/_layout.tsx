@@ -31,7 +31,7 @@ export default function TabLayout() {
         name="index"
         options={{
           title: 'Coupons',
-          headerTitle: '🎯 Coupon Hunter',
+          headerTitle: '🎯 WhereBuy',
           tabBarIcon: ({ color }) => (
             <SymbolView
               name={{ ios: 'ticket.fill', android: 'confirmation_number', web: 'confirmation_number' }}

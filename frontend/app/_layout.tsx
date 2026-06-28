@@ -16,7 +16,7 @@ export const unstable_settings = {
 SplashScreen.preventAutoHideAsync();
 
 // Custom dark theme to match our design system
-const CouponHunterTheme = {
+const WhereBuyTheme = {
   ...DarkTheme,
   colors: {
     ...DarkTheme.colors,
@@ -49,7 +49,7 @@ export default function RootLayout() {
   }
 
   return (
-    <ThemeProvider value={CouponHunterTheme}>
+    <ThemeProvider value={WhereBuyTheme}>
       <Stack>
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="modal" options={{ presentation: 'modal' }} />

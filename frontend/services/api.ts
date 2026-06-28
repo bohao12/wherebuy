@@ -1,7 +1,7 @@
 /**
  * API Service
  *
- * Handles all communication with the Coupon Hunter backend,
+ * Handles all communication with the WhereBuy backend,
  * including REST API calls and WebSocket real-time updates.
  */
 
