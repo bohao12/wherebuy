@@ -1,6 +1,7 @@
 # Dependencies
 node_modules/
 .expo/
+/old/frontend/android/
 
 # Build outputs
 dist/
@@ -47,3 +48,9 @@ playwright-report/
 .claude/
 CLAUDE.md
 AGENTS.md
+
+# Local databases
+*.db
+*.db-journal
+*.db-wal
+*.db-shm

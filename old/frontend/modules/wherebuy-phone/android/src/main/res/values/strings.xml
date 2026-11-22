@@ -1,0 +1,3 @@
+<resources>
+  <string name="wherebuy_accessibility_description">After you press Start, WhereBuy reads visible Shopee voucher controls and follows a fixed collection sequence. Optional claims are limited to five per run. A Stop button stays visible. Voucher results remain in memory on this phone; this service does not capture screenshots, passwords or cookies, or send screen content to a server. It stops at login, verification, payment screens and unexpected app changes. You can disable it here at any time.</string>
+</resources>
