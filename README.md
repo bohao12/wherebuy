@@ -36,7 +36,7 @@ To try it on your phone, run `npm run dev` and open `http://<your-computer's-LAN
 | Page | Purpose |
 | --- | --- |
 | **Compare** (`/`, `/search`, `/p/[id]`) | Search, or paste a product link. The page leads with your best price; other stores are one row each (tap for the breakdown). Below: deals people found and a 90-day price history. |
-| **Vouchers** (`/vouchers`) | Every voucher across the five apps in one list: tick the circle once claimed, **Open ↗** jumps into the app. "Start run" steps through them one at a time. Card promos and cashback are listed separately as automatic. Daily vouchers reset at midnight. |
+| **Voucher map** (`/vouchers`) | 领券地图: every *place* in each app where vouchers hide (voucher centre, Live streams, coin check-in, Mall page, payday and double-day pages, follow-shop, bank promos…). Sorted by **Live now / Check today / Later today / Coming up**, with the next payday and double-day sales. Tick a place once checked (resets daily). Anyone can post "found S$5 off here today", confirm a tap path, or fix a wrong one (old paths are kept). Below it, the specific vouchers people shared, which feed the price maths. |
 | **Calculator** (`/calc`) | Works with no community data: type the price and the vouchers you see (or add today's known ones in one tap). It finds the cheapest stack, explains every voucher it didn't use, flags "spend S$X more to unlock…", and can share the result as a deal. |
 | **Post** (`/post`) | Post a deal: **checkout screenshot (required)**, the link, and what you paid. New items are created automatically. Also add a store link to a comparison, or share a voucher. |
 | **Me** (`/me`) | Your cards/wallets and new-user status, so prices include promos you can actually use. Stored only in your browser. |
@@ -47,15 +47,18 @@ To try it on your phone, run `npm run dev` and open `http://<your-computer's-LAN
 web/                      New app (Next.js 16, React 19, Tailwind 4, SQLite)
   src/lib/pricing.ts      Final-price engine: best voucher stack per listing
   src/lib/links.ts        Reads product links (Shopee/Lazada/Amazon/Taobao/Qoo10) without fetching them
-  src/lib/vouchers.ts     Voucher run list and descriptions
+  src/lib/vouchers.ts     Shared-voucher list and descriptions
+  src/lib/spots.ts        Voucher map schedule: live/today/later/upcoming, campaign calendar
+  src/lib/seedSpots.ts    Starting list of voucher places (paths are guesses users correct)
   src/lib/repo.ts, db.ts  SQLite schema (with small migrations) and data access
   src/lib/proof.ts        Screenshot proof: byte-checked PNG/JPEG/WebP, stored in web/data/proofs
   src/lib/seed.ts         Sample data (marked "Sample" in the UI)
   src/app/actions.ts      Server actions: post price, add listing, share voucher, votes
   src/app/proof/[id]      Serves proof screenshots
   src/app/**/page.tsx     Pages
-  src/components/         UI (Compare table, price chart, voucher run, forms)
-docs/DESIGN.md            Why it's built this way, the pricing algorithm, data sources, roadmap
+  src/components/         UI (compare, price chart, voucher map, calculator, forms)
+docs/DESIGN.md            Why it's built this way, pricing algorithm, voucher map, data sources, roadmap
+docs/WORKLOG.md           What was built, current state and next steps
 old/                      Previous prototype (browser bot + Expo app), kept for reference only
 ```
 

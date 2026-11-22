@@ -125,3 +125,36 @@ export interface PricePoint {
   priceCents: number;
   observedAt: string;
 }
+
+/** When a voucher place (活动入口) has something to claim. */
+export type SpotSchedule = 'daily' | 'window' | 'dates' | 'anytime';
+
+/** A place inside a shopping app where vouchers show up, e.g. Shopee Live or the payday page. */
+export interface Spot {
+  id: string;
+  platform: PlatformId;
+  name: string;
+  /** Tap path inside the app, e.g. "Me → My Vouchers → Get more vouchers". Community-editable. */
+  path: string;
+  /** Optional https link on the platform that opens the place (or the app). */
+  url?: string;
+  /** What you usually get there. */
+  what: string;
+  schedule: SpotSchedule;
+  /** For 'window': SG hours, start inclusive, end exclusive (20, 22 = 8–10pm). */
+  startHour?: number;
+  endHour?: number;
+  /** For 'dates' (and optionally 'window'): days of month like "25,26,27", or "double" for 9.9, 10.10… */
+  days?: string;
+  source: DataSource;
+  okVotes: number;
+  editedAt?: string;
+  createdAt: string;
+}
+
+export interface SpotFind {
+  id: string;
+  spotId: string;
+  note: string;
+  createdAt: string;
+}

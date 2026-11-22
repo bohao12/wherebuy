@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import type { DB } from './db';
 import { sellerIdOf } from './seed';
 import type {
-  Listing, PlatformId, PricePoint, PriceReport, Product, StackSlot, Voucher, VoucherKind,
+  Listing, PlatformId, PricePoint, PriceReport, Product, Spot, SpotFind, SpotSchedule, StackSlot, Voucher, VoucherKind,
 } from './types';
 
 /* eslint-disable @typescript-eslint/no-explicit-any -- rows come straight from SQLite */
@@ -32,7 +32,24 @@ const toReport = (r: any): PriceReport => ({
   listedCents: opt(r.listed_cents), howNote: r.how_note, nickname: r.nickname, source: r.source,
   helpfulVotes: r.helpful_votes, createdAt: r.created_at, proofId: opt(r.proof_id ?? null),
 });
+const toSpot = (r: any): Spot => ({
+  id: r.id, platform: r.platform, name: r.name, path: r.path, url: opt(r.url), what: r.what, schedule: r.schedule,
+  startHour: opt(r.start_hour), endHour: opt(r.end_hour), days: opt(r.days), source: r.source, okVotes: r.ok_votes,
+  editedAt: opt(r.edited_at), createdAt: r.created_at,
+});
 /* eslint-enable @typescript-eslint/no-explicit-any */
+
+export interface NewSpot {
+  platform: PlatformId;
+  name: string;
+  path: string;
+  what: string;
+  schedule: SpotSchedule;
+  startHour?: number;
+  endHour?: number;
+  days?: string;
+  url?: string;
+}
 
 export interface NewReport {
   productId: string;
@@ -207,6 +224,63 @@ export function createRepo(db: DB) {
           ON CONFLICT (target_type, target_id, voter_id) DO UPDATE SET value = excluded.value, created_at = excluded.created_at`)
           .run(voucherId, voterId, value, now.toISOString());
       })();
+    },
+
+    allSpots(): Spot[] {
+      return db.prepare('SELECT * FROM spots ORDER BY platform, created_at, rowid').all().map(toSpot);
+    },
+
+    getSpot(id: string): Spot | undefined {
+      const r = db.prepare('SELECT * FROM spots WHERE id = ?').get(id);
+      return r ? toSpot(r) : undefined;
+    },
+
+    addSpot(input: NewSpot, now: Date): string {
+      const id = `${input.platform}-${slugify(input.name)}-${randomUUID().slice(0, 6)}`;
+      db.prepare(`INSERT INTO spots (id, platform, name, path, url, what, schedule, start_hour, end_hour, days, source,
+        ok_votes, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'community', 0, ?)`)
+        .run(id, input.platform, input.name, input.path, input.url ?? null, input.what, input.schedule,
+          input.startHour ?? null, input.endHour ?? null, input.days ?? null, now.toISOString());
+      return id;
+    },
+
+    /** Wiki-style fix of a tap path. The old path is kept; confirmations reset because they were for it. */
+    editSpotPath(spotId: string, path: string, voterId: string, now: Date): void {
+      db.transaction(() => {
+        const cur = repo.getSpot(spotId);
+        if (!cur || cur.path === path) return;
+        db.prepare('INSERT INTO spot_edits (spot_id, old_path, new_path, voter_id, created_at) VALUES (?, ?, ?, ?, ?)')
+          .run(spotId, cur.path, path, voterId, now.toISOString());
+        db.prepare('UPDATE spots SET path = ?, edited_at = ?, ok_votes = 0 WHERE id = ?').run(path, now.toISOString(), spotId);
+        db.prepare(`DELETE FROM votes WHERE target_type = 'spot' AND target_id = ?`).run(spotId);
+      })();
+    },
+
+    spotHistory(spotId: string): { oldPath: string; newPath: string; createdAt: string }[] {
+      return (db.prepare('SELECT old_path, new_path, created_at FROM spot_edits WHERE spot_id = ? ORDER BY id DESC LIMIT 20')
+        .all(spotId) as { old_path: string; new_path: string; created_at: string }[])
+        .map(r => ({ oldPath: r.old_path, newPath: r.new_path, createdAt: r.created_at }));
+    },
+
+    /** "This path is correct", once per voter. */
+    confirmSpot(spotId: string, voterId: string, now: Date): void {
+      db.transaction(() => {
+        const r = db.prepare(`INSERT OR IGNORE INTO votes (target_type, target_id, voter_id, value, created_at)
+          VALUES ('spot', ?, ?, 'ok', ?)`).run(spotId, voterId, now.toISOString());
+        if (r.changes) db.prepare('UPDATE spots SET ok_votes = ok_votes + 1 WHERE id = ?').run(spotId);
+      })();
+    },
+
+    addFind(spotId: string, note: string, now: Date): string {
+      const id = randomUUID();
+      db.prepare('INSERT INTO spot_finds (id, spot_id, note, created_at) VALUES (?, ?, ?, ?)').run(id, spotId, note, now.toISOString());
+      return id;
+    },
+
+    findsSince(since: Date): SpotFind[] {
+      return (db.prepare('SELECT * FROM spot_finds WHERE created_at >= ? ORDER BY created_at DESC, rowid DESC LIMIT 500')
+        .all(since.toISOString()) as { id: string; spot_id: string; note: string; created_at: string }[])
+        .map(r => ({ id: r.id, spotId: r.spot_id, note: r.note, createdAt: r.created_at }));
     },
 
     /** Marks a price report helpful, once per voter. */

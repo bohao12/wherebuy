@@ -121,6 +121,31 @@ A community app is empty until people post. Ways to be useful before that, rough
 Not recommended: scraping Shopee or Lazada pages, or a browser extension that reads them automatically. Shopee's terms
 forbid automated access, and that is the trap the old prototype fell into.
 
+## Voucher map (领券地图)
+
+The real problem in Shopee/Lazada/Taobao/PDD isn't that vouchers are secret. They're scattered across many 活动 tabs
+(Live streams, coin and game pages, Mall, payday and double-day pages, follow-shop rewards, bank promos), and people
+miss them. Individual vouchers change daily, but the **places** where they appear are stable. So the Vouchers tab
+is a map of places, not a feed of vouchers.
+
+- **Place** (`spots` table): app, name, tap path ("Me → My Vouchers → Get more"), what you usually get, a schedule,
+  and an optional platform link.
+- **Schedules** (`lib/spots.ts`, Singapore time): `daily` (new at 12am), `window` (e.g. Live 8–10pm),
+  `dates` ("25,26,27" for payday, or "double" for 9.9, 10.10…) and `anytime`. Places sort into Live now → Check
+  today → Later today → Coming up, and places you've ticked today sink to the bottom. A campaign strip shows the next
+  payday and double-day sales.
+- **Ticks** are per device and reset daily (stored with the voucher ticks as `spot:<id>`).
+- **Community upkeep:** "Found something here today?" (`spot_finds`, shown as "🔥 3 found today"); "✓ Path is right"
+  (one per browser); "✎ Path is wrong, fix it" is a wiki-style edit. It applies immediately, the old path goes to
+  `spot_edits`, and confirmations reset.
+- **Starting data** (`lib/seedSpots.ts`): 23 places across the five apps. The paths are best guesses written without
+  access to the apps and are marked "path not checked yet" until someone confirms them.
+- Specific vouchers (with amounts and minimum spends) still exist below the map. They feed the price comparison and
+  calculator.
+
+Possible next steps: link each shared voucher to the place it came from; notify when a "Live now" window opens;
+spam limits on edits; per-place edit history view.
+
 ## Roadmap
 
 1. **Live listing prices via affiliate APIs.** Shopee's Affiliate Open API gives product offers with prices and

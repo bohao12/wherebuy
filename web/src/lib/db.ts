@@ -2,6 +2,7 @@ import Database from 'better-sqlite3';
 import fs from 'node:fs';
 import path from 'node:path';
 import { seedSample } from './seed';
+import { seedSpots } from './seedSpots';
 
 export type DB = Database.Database;
 
@@ -83,6 +84,40 @@ CREATE TABLE IF NOT EXISTS reports (
 );
 CREATE INDEX IF NOT EXISTS reports_product ON reports(product_id, created_at);
 
+CREATE TABLE IF NOT EXISTS spots (
+  id TEXT PRIMARY KEY,
+  platform TEXT NOT NULL,
+  name TEXT NOT NULL,
+  path TEXT NOT NULL,
+  url TEXT,
+  what TEXT NOT NULL DEFAULT '',
+  schedule TEXT NOT NULL,
+  start_hour INTEGER,
+  end_hour INTEGER,
+  days TEXT,
+  source TEXT NOT NULL,
+  ok_votes INTEGER NOT NULL DEFAULT 0,
+  edited_at TEXT,
+  created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS spot_edits (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  spot_id TEXT NOT NULL REFERENCES spots(id),
+  old_path TEXT NOT NULL,
+  new_path TEXT NOT NULL,
+  voter_id TEXT NOT NULL,
+  created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS spot_finds (
+  id TEXT PRIMARY KEY,
+  spot_id TEXT NOT NULL REFERENCES spots(id),
+  note TEXT NOT NULL,
+  created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS spot_finds_time ON spot_finds(created_at);
+
 CREATE TABLE IF NOT EXISTS votes (
   target_type TEXT NOT NULL,
   target_id TEXT NOT NULL,
@@ -119,6 +154,8 @@ export function openDb(file = defaultDbPath()): DB {
   migrate(db);
   const { n } = db.prepare('SELECT COUNT(*) AS n FROM products').get() as { n: number };
   if (n === 0) seedSample(db, new Date());
+  const spots = db.prepare('SELECT COUNT(*) AS n FROM spots').get() as { n: number };
+  if (spots.n === 0) seedSpots(db, new Date()); // databases created before voucher places existed
   return db;
 }
 

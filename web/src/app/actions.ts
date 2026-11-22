@@ -210,3 +210,71 @@ export async function markReportHelpful(reportId: string): Promise<void> {
   getRepo().voteReportHelpful(reportId, await voterId(), new Date());
   refresh();
 }
+
+// ---- Voucher places (活动入口) ----
+
+const pathText = z.string().trim().min(3, 'Path is too short').max(200);
+
+/** Fix a place's tap path (wiki-style; old paths are kept). */
+export async function editSpotPath(spotId: string, path: string): Promise<FormState> {
+  const p = pathText.safeParse(path);
+  if (!p.success) return { error: firstError(p.error) };
+  const repo = getRepo();
+  if (typeof spotId !== 'string' || !repo.getSpot(spotId)) return { error: 'That place no longer exists.' };
+  repo.editSpotPath(spotId, p.data, await voterId(), new Date());
+  refresh();
+  return {};
+}
+
+export async function confirmSpot(spotId: string): Promise<void> {
+  const repo = getRepo();
+  if (typeof spotId !== 'string' || !repo.getSpot(spotId)) return;
+  repo.confirmSpot(spotId, await voterId(), new Date());
+  refresh();
+}
+
+/** "Found S$5 off here today". */
+export async function addFind(spotId: string, note: string): Promise<FormState> {
+  const n = z.string().trim().min(2, 'Say what you found').max(120).safeParse(note);
+  if (!n.success) return { error: firstError(n.error) };
+  const repo = getRepo();
+  if (typeof spotId !== 'string' || !repo.getSpot(spotId)) return { error: 'That place no longer exists.' };
+  repo.addFind(spotId, n.data, new Date());
+  refresh();
+  return {};
+}
+
+const hour = z.string().optional().transform(s => (s?.trim() ? Number(s) : undefined))
+  .refine(h => h === undefined || (Number.isInteger(h) && h >= 0 && h <= 24), 'Hours are 0 to 24');
+
+const spotSchema = z.object({
+  platform,
+  name: text(60).min(3, 'Name the place'),
+  path: pathText,
+  what: text(120),
+  schedule: z.enum(['daily', 'window', 'dates', 'anytime']),
+  startHour: hour,
+  endHour: hour,
+  days: z.string().trim().optional()
+    .refine(d => !d || d === 'double' || (/^\d{1,2}(,\s*\d{1,2})*$/.test(d) && d.split(',').every(x => +x >= 1 && +x <= 31)),
+      'Days look like "25,26,27" or "double"'),
+  url: text(2000).optional(),
+});
+
+export async function submitSpot(_prev: FormState, form: FormData): Promise<FormState> {
+  const parsed = spotSchema.safeParse(Object.fromEntries(form));
+  if (!parsed.success) return { error: firstError(parsed.error) };
+  const d = parsed.data;
+  if (d.schedule === 'window' && (d.startHour === undefined || d.endHour === undefined || d.startHour >= d.endHour)) {
+    return { error: 'Give a start and end hour, like 20 and 22 for 8–10pm.' };
+  }
+  if (d.schedule === 'dates' && !d.days) return { error: 'Give the days, like "25,26,27" or "double".' };
+  const url = d.url?.trim() || undefined;
+  if (url && isPlatformUrl(url) !== d.platform) return { error: `The link must be a ${PLATFORMS[d.platform as PlatformId].name} https link.` };
+  getRepo().addSpot({
+    platform: d.platform as PlatformId, name: d.name, path: d.path, what: d.what, schedule: d.schedule,
+    startHour: d.startHour, endHour: d.endHour, days: d.days?.replace(/\s/g, '') || undefined,
+    url: url ?? PLATFORMS[d.platform as PlatformId].home,
+  }, new Date());
+  redirect('/vouchers?thanks=spot');
+}

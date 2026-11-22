@@ -2,6 +2,7 @@
 // UI labels it "Sample". Prices, sellers and promos are illustrative, not live quotes.
 import type { DB } from './db';
 import { PLATFORMS } from './platforms';
+import { seedSpots } from './seedSpots';
 import type { PlatformId, StackSlot, VoucherKind } from './types';
 
 interface SampleListing {
@@ -269,6 +270,7 @@ export function seedSample(db: DB, now: Date): void {
         v.steps ?? PLATFORMS[v.platform].voucherHint, v.needsClaim === false ? 0 : 1,
         Math.floor(rng(v.id)() * 40), at(-2));
     }
+    seedSpots(db, now);
     REPORTS.forEach((r, i) => {
       insertReport.run(`sample-r${i + 1}`, r.product, r.platform, `${r.product}-${r.platform}`, cents(r.paid),
         cents(r.listed), r.note, r.nick, Math.floor(rng(r.nick)() * 30), at(-r.daysAgo));

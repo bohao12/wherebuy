@@ -120,3 +120,40 @@ describe('voting', () => {
     expect(after.expiredVotes).toBe(before.expired + 1);
   });
 });
+
+describe('voucher places (spots)', () => {
+  test('sample places exist for every platform', () => {
+    const platforms = new Set(repo.allSpots().map(s => s.platform));
+    expect([...platforms].sort()).toEqual(['amazon', 'lazada', 'qoo10', 'shopee', 'taobao']);
+  });
+
+  test('anyone can fix a tap path, and the old one is kept in history', () => {
+    const s = repo.allSpots()[0];
+    repo.editSpotPath(s.id, 'Me → Vouchers → New menu', 'bob', NOW);
+    const after = repo.getSpot(s.id)!;
+    expect(after.path).toBe('Me → Vouchers → New menu');
+    expect(after.editedAt).toBe(NOW.toISOString());
+    expect(after.okVotes).toBe(0); // confirmations were for the old path
+    expect(repo.spotHistory(s.id)[0]).toMatchObject({ oldPath: s.path, newPath: 'Me → Vouchers → New menu' });
+  });
+
+  test('"path is correct" counts once per person', () => {
+    const s = repo.allSpots()[0];
+    repo.confirmSpot(s.id, 'alice', NOW);
+    repo.confirmSpot(s.id, 'alice', NOW);
+    expect(repo.getSpot(s.id)!.okVotes).toBe(s.okVotes + 1);
+  });
+
+  test('finds posted today are listed per place, newest first', () => {
+    const s = repo.allSpots()[0];
+    repo.addFind(s.id, 'S$5 off min S$40', new Date(NOW.getTime() - 60_000));
+    repo.addFind(s.id, 'Free shipping', NOW);
+    const since = new Date(NOW.getTime() - 3600_000);
+    expect(repo.findsSince(since).filter(f => f.spotId === s.id).map(f => f.note)).toEqual(['Free shipping', 'S$5 off min S$40']);
+  });
+
+  test('a new place can be added', () => {
+    const id = repo.addSpot({ platform: 'lazada', name: 'LazGame', path: 'Account → LazGame', what: 'Coins', schedule: 'daily' }, NOW);
+    expect(repo.getSpot(id)).toMatchObject({ name: 'LazGame', source: 'community' });
+  });
+});

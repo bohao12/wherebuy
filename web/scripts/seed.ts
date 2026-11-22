@@ -6,7 +6,7 @@ import { seedSample } from '../src/lib/seed';
 const db = openDb();
 migrate(db);
 db.transaction(() => {
-  for (const table of ['votes', 'reports', 'price_points', 'listings', 'vouchers', 'products']) {
+  for (const table of ['votes', 'spot_finds', 'spot_edits', 'spots', 'reports', 'price_points', 'listings', 'vouchers', 'products']) {
     db.prepare(`DELETE FROM ${table}`).run();
   }
   seedSample(db, new Date());
