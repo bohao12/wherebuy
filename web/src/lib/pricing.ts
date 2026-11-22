@@ -147,3 +147,27 @@ export function compareListings(
     .map(l => quoteListing(l, vouchers, profile, opts))
     .sort((a, b) => (better(a, b) ? -1 : better(b, a) ? 1 : 0));
 }
+
+export interface UnusedReason {
+  voucher: Voucher;
+  reason: 'min_spend' | 'better_in_slot' | 'not_combinable' | 'not_eligible' | 'no_effect';
+  /** For min_spend: how much more the shopper would need to spend. */
+  shortCents?: number;
+}
+
+/** Why each voucher was left out of the best stack, so the calculator can explain itself. */
+export function explainUnused(
+  l: Listing, vouchers: Voucher[], profile: ShopperProfile, opts: QuoteOptions, quote: PriceQuote,
+): UnusedReason[] {
+  const used = new Set(quote.applied.map(a => a.voucher.id));
+  const usedSlots = new Set(quote.applied.map(a => a.voucher.slot));
+  return vouchers.filter(v => !used.has(v.id)).map((v): UnusedReason => {
+    if (!canUse(v, l, profile, opts.now)) return { voucher: v, reason: 'not_eligible' };
+    const base = v.slot === 'cashback' ? quote.payNowCents : quote.merchandiseCents;
+    if (base < v.minSpendCents) return { voucher: v, reason: 'min_spend', shortCents: v.minSpendCents - base };
+    const target = v.slot === 'shipping' ? quote.shippingCents : base;
+    if (discountOn(v, target) === 0) return { voucher: v, reason: 'no_effect' };
+    if (usedSlots.has(v.slot)) return { voucher: v, reason: 'better_in_slot' };
+    return { voucher: v, reason: 'not_combinable' };
+  });
+}

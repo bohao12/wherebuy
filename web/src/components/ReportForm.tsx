@@ -13,9 +13,11 @@ interface Props {
   product?: Product;
   products?: Product[];
   platforms: PlatformId[];
+  /** Pre-filled values, e.g. from the calculator's "Share as a deal". */
+  defaults?: { paid?: string; listed?: string; how?: string };
 }
 
-export function ReportForm({ product, products = [], platforms }: Props) {
+export function ReportForm({ product, products = [], platforms, defaults = {} }: Props) {
   const [preview, setPreview] = useState<string | null>(null);
   const { state, pending, onSubmit } = useKeepValuesForm(async (prev, form) => {
     const file = form.get('proof');
@@ -103,16 +105,16 @@ export function ReportForm({ product, products = [], platforms }: Props) {
         )}
         <div>
           <label className="label" htmlFor="r-paid">You paid (S$)</label>
-          <input id="r-paid" name="paid" inputMode="decimal" placeholder="262.00" className="field" required />
+          <input id="r-paid" name="paid" inputMode="decimal" placeholder="262.00" defaultValue={defaults.paid} className="field" required />
         </div>
         <div>
           <label className="label" htmlFor="r-listed">Listed price (S$)</label>
-          <input id="r-listed" name="listed" inputMode="decimal" placeholder="optional" className="field" />
+          <input id="r-listed" name="listed" inputMode="decimal" placeholder="optional" defaultValue={defaults.listed} className="field" />
         </div>
       </div>
       <div>
         <label className="label" htmlFor="r-how">How (vouchers, card, cashback…)</label>
-        <textarea id="r-how" name="howNote" rows={2} maxLength={240} required className="field" placeholder="12% platform voucher + DBS card S$10 + cashback app" />
+        <textarea id="r-how" name="howNote" defaultValue={defaults.how} rows={2} maxLength={240} required className="field" placeholder="12% platform voucher + DBS card S$10 + cashback app" />
       </div>
       <div>
         <label className="label" htmlFor="r-nick">Nickname</label>

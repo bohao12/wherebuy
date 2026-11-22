@@ -37,6 +37,7 @@ To try it on your phone, run `npm run dev` and open `http://<your-computer's-LAN
 | --- | --- |
 | **Compare** (`/`, `/search`, `/p/[id]`) | Search, or paste a product link. The page leads with your best price; other stores are one row each (tap for the breakdown). Below: deals people found and a 90-day price history. |
 | **Vouchers** (`/vouchers`) | Every voucher across the five apps in one list: tick the circle once claimed, **Open ↗** jumps into the app. "Start run" steps through them one at a time. Card promos and cashback are listed separately as automatic. Daily vouchers reset at midnight. |
+| **Calculator** (`/calc`) | Works with no community data: type the price and the vouchers you see (or add today's known ones in one tap). It finds the cheapest stack, explains every voucher it didn't use, flags "spend S$X more to unlock…", and can share the result as a deal. |
 | **Post** (`/post`) | Post a deal: **checkout screenshot (required)**, the link, and what you paid. New items are created automatically. Also add a store link to a comparison, or share a voucher. |
 | **Me** (`/me`) | Your cards/wallets and new-user status, so prices include promos you can actually use. Stored only in your browser. |
 

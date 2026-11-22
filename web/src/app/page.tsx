@@ -18,6 +18,9 @@ export default function Home() {
         <div className="mt-4 max-w-2xl">
           <SearchBox />
         </div>
+        <p className="mt-3 text-sm text-ink-2">
+          Shopping now? <Link href="/calc" className="font-semibold text-ink underline">Calculate your best voucher stack</Link>
+        </p>
       </section>
 
       <Suspense fallback={<HomeSkeleton />}>

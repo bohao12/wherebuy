@@ -90,13 +90,24 @@ After the first version felt cluttered, the screens follow these rules:
   a voucher with its votes.
 - Short copy: one line under each title.
 
+## Why not auto-claim every voucher into the account?
+
+Shopee and Lazada offer no API for another app to claim vouchers into a buyer's account. The only way is automating
+taps in the user's app or browser (the old prototype's approach). That breaks Shopee's terms, risks account bans,
+and conflicts with Google Play's accessibility rules. The Taobao/PDD "hidden coupon" apps don't do it either: they
+use affiliate coupon links (淘宝联盟). The user taps the link, the Taobao app opens on the coupon, and the user claims
+it. WhereBuy's voucher run follows that same one-tap model. The platforms' own checkout already picks the best
+voucher you have claimed.
+
 ## Getting data without waiting for users
 
 A community app is empty until people post. Ways to be useful before that, roughly in order of effort:
 
 1. **Useful with zero posts: a "price calculator".** You enter the price and the vouchers you see in the app, and
    WhereBuy works out the best stack. That works alone on day one, and offering "share this as a deal" afterwards turns
-   solo use into posts. *(Recommended next step; reuses `pricing.ts`.)*
+   solo use into posts. *(Built: `/calc`. It reuses `pricing.ts`, and `explainUnused()` says why each voucher was left
+   out: minimum spend not reached (and by how much), a better voucher in the same slot, can't be combined, nothing to
+   discount, or not eligible.)*
 2. **Seed it yourself, like 什么值得买's editors did.** Post the big public vouchers (daily, payday, 11.11, bank promos)
    and a few popular products each week. A few minutes a day covers the voucher run for everyone.
 3. **Official affiliate data feeds.** Shopee Affiliate Open API, Lazada affiliates, Amazon Creators API, Involve Asia.

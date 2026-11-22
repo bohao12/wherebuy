@@ -46,12 +46,15 @@ async function PostBody({ searchParams }: { searchParams: PageProps<'/post'>['se
       </nav>
       <section className="card p-4">
         <p className="mb-4 text-sm text-ink-2">{tab.blurb}</p>
-        {tab.id === 'report' && <ReportForm products={products} platforms={PLATFORM_IDS} />}
+        {tab.id === 'report' && (
+          <ReportForm products={products} platforms={PLATFORM_IDS}
+            defaults={{ paid: one(sp.paid).slice(0, 12), listed: one(sp.listed).slice(0, 12), how: one(sp.how).slice(0, 240) }} />
+        )}
         {tab.id === 'listing' && <ListingForm products={products} defaultLink={one(sp.link).slice(0, 2000)} defaultProductId={one(sp.product)} />}
         {tab.id === 'voucher' && <VoucherForm />}
       </section>
       <p className="text-xs text-muted">
-        Posts are public and anonymous. Don&apos;t include personal details, order numbers or screenshots of your account.
+        Posts are public and anonymous. In screenshots, cover your name, phone, address and order number.
       </p>
     </>
   );

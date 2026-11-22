@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { compareListings, quoteListing } from './pricing';
+import { compareListings, explainUnused, quoteListing } from './pricing';
 import { guest, listing, NOW, voucher } from '@/test/factories';
 
 const opts = { now: NOW };
@@ -134,5 +134,44 @@ describe('compareListings', () => {
     const ranked = compareListings([lazada, shopee], [shopeeVoucher], guest, opts);
     expect(ranked.map(q => q.listing.platform)).toEqual(['shopee', 'lazada']);
     expect(ranked[0].effectiveCents).toBe(7000);
+  });
+});
+
+describe('explainUnused', () => {
+  test('says how much more to spend when a minimum is not met', () => {
+    const l = listing({ priceCents: 5700 });
+    const v = voucher({ amountCents: 1000, minSpendCents: 6000 });
+    const q = quoteListing(l, [v], guest, opts);
+    expect(explainUnused(l, [v], guest, opts, q)).toEqual([{ voucher: v, reason: 'min_spend', shortCents: 300 }]);
+  });
+
+  test('says when a better voucher took the same slot', () => {
+    const l = listing({ priceCents: 8000 });
+    const small = voucher({ amountCents: 300 });
+    const big = voucher({ amountCents: 900 });
+    const q = quoteListing(l, [small, big], guest, opts);
+    expect(explainUnused(l, [small, big], guest, opts, q)).toEqual([{ voucher: small, reason: 'better_in_slot' }]);
+  });
+
+  test('says when the shopper is not eligible', () => {
+    const l = listing();
+    const card = voucher({ slot: 'payment', cardId: 'dbs' });
+    const q = quoteListing(l, [card], guest, opts);
+    expect(explainUnused(l, [card], guest, opts, q)[0].reason).toBe('not_eligible');
+  });
+
+  test('says when vouchers cannot be combined because an earlier one drops the subtotal', () => {
+    const l = listing({ priceCents: 6200 });
+    const shop = voucher({ slot: 'shop', sellerId: 'seller-a', amountCents: 500, minSpendCents: 4000 });
+    const platform = voucher({ slot: 'platform', amountCents: 1000, minSpendCents: 6000 });
+    const q = quoteListing(l, [shop, platform], guest, opts);
+    expect(explainUnused(l, [shop, platform], guest, opts, q)).toEqual([{ voucher: shop, reason: 'not_combinable' }]);
+  });
+
+  test('says when a voucher would save nothing, like free shipping on a free-shipping item', () => {
+    const l = listing({ priceCents: 8000, shippingCents: 0 });
+    const ship = voucher({ slot: 'shipping', amountCents: 300 });
+    const q = quoteListing(l, [ship], guest, opts);
+    expect(explainUnused(l, [ship], guest, opts, q)).toEqual([{ voucher: ship, reason: 'no_effect' }]);
   });
 });

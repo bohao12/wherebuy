@@ -125,7 +125,7 @@ function StoreRow({ quote: q }: { quote: PriceQuote }) {
   );
 }
 
-function Breakdown({ quote: q }: { quote: PriceQuote }) {
+export function Breakdown({ quote: q }: { quote: PriceQuote }) {
   const discounts = q.applied.filter(a => a.voucher.slot !== 'cashback');
   const cashback = q.applied.filter(a => a.voucher.slot === 'cashback');
   return (
