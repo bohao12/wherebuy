@@ -1,7 +1,8 @@
 import Link from 'next/link';
 import { formatSGD } from '@/lib/money';
+import { PLATFORMS } from '@/lib/platforms';
 import type { PriceQuote, Product } from '@/lib/types';
-import { PlatformBadge } from './ui';
+import { PlatformDot } from './ui';
 
 export interface ProductSummary {
   product: Product;
@@ -10,26 +11,23 @@ export interface ProductSummary {
   storeCount: number;
 }
 
-export function ProductCard({ summary }: { summary: ProductSummary }) {
+/** One calm row: picture, name, best price. */
+export function ProductRow({ summary }: { summary: ProductSummary }) {
   const { product, best, highestListedCents, storeCount } = summary;
   const saving = best && highestListedCents ? highestListedCents - best.effectiveCents : 0;
   return (
-    <Link href={`/p/${encodeURIComponent(product.id)}`} className="card flex gap-3 p-3 transition-colors hover:bg-surface-2">
-      <div aria-hidden className="grid h-16 w-16 shrink-0 place-items-center rounded-xl bg-surface-2 text-3xl">{product.imageEmoji}</div>
+    <Link href={`/p/${encodeURIComponent(product.id)}`} className="flex items-center gap-3 px-4 py-3 hover:bg-surface-2">
+      <div aria-hidden className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-surface-2 text-2xl">{product.imageEmoji}</div>
       <div className="min-w-0 flex-1">
-        <div className="line-clamp-2 text-sm font-semibold leading-snug">{product.name}</div>
-        {best ? (
-          <div className="mt-1 flex flex-wrap items-baseline gap-x-2 gap-y-1">
-            <span className="text-lg font-bold tabular">{formatSGD(best.effectiveCents)}</span>
-            <PlatformBadge platform={best.listing.platform} size="sm" />
-          </div>
-        ) : (
-          <div className="mt-1 text-sm text-muted">No prices yet</div>
-        )}
-        <div className="mt-1 flex flex-wrap gap-1.5 text-xs text-muted">
-          <span>{storeCount} store{storeCount === 1 ? '' : 's'}</span>
-          {saving > 0 && <span className="font-semibold text-good">Save {formatSGD(saving)} vs. highest</span>}
+        <div className="truncate text-[15px] font-medium">{product.name}</div>
+        <div className="mt-0.5 flex items-center gap-1.5 text-xs text-muted">
+          {best && <><PlatformDot platform={best.listing.platform} size={6} />{PLATFORMS[best.listing.platform].name} · </>}
+          {storeCount} store{storeCount === 1 ? '' : 's'}
         </div>
+      </div>
+      <div className="shrink-0 text-right">
+        {best ? <div className="text-base font-bold tabular">{formatSGD(best.effectiveCents)}</div> : <div className="text-sm text-muted">–</div>}
+        {saving > 0 && <div className="text-xs font-semibold text-good tabular">save {formatSGD(saving)}</div>}
       </div>
     </Link>
   );

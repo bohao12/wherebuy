@@ -1,6 +1,7 @@
 'use client';
 
-import { useActionState, useState } from 'react';
+import { useState } from 'react';
+import { useKeepValuesForm } from '@/lib/useKeepValuesForm';
 import { submitListing, submitVoucher, type FormState } from '@/app/actions';
 import { parseProductLink } from '@/lib/links';
 import { CARDS, PLATFORMS, PLATFORM_IDS, SLOT_LABEL } from '@/lib/platforms';
@@ -13,13 +14,13 @@ function ErrorLine({ state }: { state: FormState }) {
 export function ListingForm({ products, defaultLink = '', defaultProductId = '' }: {
   products: Product[]; defaultLink?: string; defaultProductId?: string;
 }) {
-  const [state, action, pending] = useActionState<FormState, FormData>(submitListing, {});
+  const { state, pending, onSubmit } = useKeepValuesForm(submitListing);
   const [link, setLink] = useState(defaultLink);
   const [productId, setProductId] = useState(defaultProductId);
   const parsed = link.trim() ? parseProductLink(link) : null;
 
   return (
-    <form action={action} className="flex flex-col gap-3">
+    <form method="post" onSubmit={onSubmit} className="flex flex-col gap-3">
       <div>
         <label className="label" htmlFor="l-link">Product link</label>
         <input id="l-link" name="link" value={link} onChange={e => setLink(e.target.value)} className="field" required
@@ -69,13 +70,13 @@ export function ListingForm({ products, defaultLink = '', defaultProductId = '' 
 }
 
 export function VoucherForm() {
-  const [state, action, pending] = useActionState<FormState, FormData>(submitVoucher, {});
+  const { state, pending, onSubmit } = useKeepValuesForm(submitVoucher);
   const [slot, setSlot] = useState<StackSlot>('platform');
   const [kind, setKind] = useState<'fixed' | 'percent'>('fixed');
   const [platform, setPlatform] = useState<string>('shopee');
 
   return (
-    <form action={action} className="flex flex-col gap-3">
+    <form method="post" onSubmit={onSubmit} className="flex flex-col gap-3">
       <div className="grid grid-cols-2 gap-3">
         <div>
           <label className="label" htmlFor="v-platform">Platform</label>

@@ -30,7 +30,7 @@ const toVoucher = (r: any): Voucher => ({
 const toReport = (r: any): PriceReport => ({
   id: r.id, productId: r.product_id, platform: r.platform, listingId: opt(r.listing_id), paidCents: r.paid_cents,
   listedCents: opt(r.listed_cents), howNote: r.how_note, nickname: r.nickname, source: r.source,
-  helpfulVotes: r.helpful_votes, createdAt: r.created_at,
+  helpfulVotes: r.helpful_votes, createdAt: r.created_at, proofId: opt(r.proof_id ?? null),
 });
 /* eslint-enable @typescript-eslint/no-explicit-any */
 
@@ -41,6 +41,8 @@ export interface NewReport {
   listedCents?: number;
   howNote: string;
   nickname: string;
+  /** Screenshot saved by saveProof(). */
+  proofId?: string;
 }
 
 export interface NewListing {
@@ -143,9 +145,9 @@ export function createRepo(db: DB) {
       const listing = db.prepare('SELECT id FROM listings WHERE product_id = ? AND platform = ? ORDER BY price_cents LIMIT 1')
         .get(input.productId, input.platform) as { id: string } | undefined;
       db.prepare(`INSERT INTO reports (id, product_id, platform, listing_id, paid_cents, listed_cents, how_note, nickname,
-        source, helpful_votes, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'community', 0, ?)`)
+        source, helpful_votes, created_at, proof_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'community', 0, ?, ?)`)
         .run(id, input.productId, input.platform, listing?.id ?? null, input.paidCents, input.listedCents ?? null,
-          input.howNote, input.nickname, now.toISOString());
+          input.howNote, input.nickname, now.toISOString(), input.proofId ?? null);
       return id;
     },
 

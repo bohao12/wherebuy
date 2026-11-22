@@ -67,6 +67,49 @@ Product links are parsed from the URL only (`links.ts`). Nothing is fetched from
 blocks don't matter. Share short links (shp.ee, s.lazada.sg…) are rejected with instructions, because reading them
 would need a request.
 
+## Screenshot proof (like 什么值得买)
+
+Every community deal ("I paid S$X") needs a screenshot of the checkout or order page.
+
+- **In the browser:** the image is re-drawn at most 1600px on its long side as JPEG (`lib/shrinkImage.ts`). This keeps
+  uploads small and drops hidden photo metadata (GPS location, device). The form asks people to cover their name, phone
+  and address.
+- **On the server:** the image is checked by its first bytes (PNG/JPEG/WebP only, max 3 MB), whatever the file name says.
+  It's saved under a random id in `web/data/proofs` (`lib/proof.ts`). `/proof/[id]` serves it with `nosniff` and a
+  locked-down Content-Security-Policy.
+- Deals with proof show a thumbnail and "✓ screenshot". Sample deals have none.
+- Not done yet: reading the price from the screenshot automatically (OCR), and moderation tools to review or hide posts.
+
+## Layout rules
+
+After the first version felt cluttered, the screens follow these rules:
+
+- One big number per item (your best price); everything else in one quiet line beneath it.
+- At most one tag per item. "Sample data" appears once per page, not on every row.
+- Details are folded away until tapped: the price breakdown ("How?"), other stores' breakdowns, and how to claim
+  a voucher with its votes.
+- Short copy: one line under each title.
+
+## Getting data without waiting for users
+
+A community app is empty until people post. Ways to be useful before that, roughly in order of effort:
+
+1. **Useful with zero posts: a "price calculator".** You enter the price and the vouchers you see in the app, and
+   WhereBuy works out the best stack. That works alone on day one, and offering "share this as a deal" afterwards turns
+   solo use into posts. *(Recommended next step; reuses `pricing.ts`.)*
+2. **Seed it yourself, like 什么值得买's editors did.** Post the big public vouchers (daily, payday, 11.11, bank promos)
+   and a few popular products each week. A few minutes a day covers the voucher run for everyone.
+3. **Official affiliate data feeds.** Shopee Affiliate Open API, Lazada affiliates, Amazon Creators API, Involve Asia.
+   They fill product prices and price history automatically, and "Buy" links earn commission. Approval usually needs a
+   live site with some content, so do 1–2 first.
+4. **Make posting effortless.** Read the price from the uploaded screenshot (OCR) so posting is "paste link + add
+   screenshot". On Android, add WhereBuy to the share menu so "Share → WhereBuy" from the Shopee app pre-fills the link.
+5. **Partner with deal communities** (Telegram channels, HardwareZone deal threads) with permission, rather than
+   copying their posts.
+
+Not recommended: scraping Shopee or Lazada pages, or a browser extension that reads them automatically. Shopee's terms
+forbid automated access, and that is the trap the old prototype fell into.
+
 ## Roadmap
 
 1. **Live listing prices via affiliate APIs.** Shopee's Affiliate Open API gives product offers with prices and

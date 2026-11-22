@@ -9,7 +9,7 @@ import { relativeTime } from '@/lib/time';
 import type { PlatformId, Voucher } from '@/lib/types';
 import { useClaims, useProfile } from '@/lib/useLocal';
 import { describeVoucher, runList, type RunItem } from '@/lib/vouchers';
-import { PlatformBadge, SourceTag } from './ui';
+import { PlatformDot } from './ui';
 import { VoucherVotes } from './VoteButtons';
 
 export function VoucherRun({ vouchers, nowIso, startRun }: { vouchers: Voucher[]; nowIso: string; startRun: boolean }) {
@@ -24,18 +24,20 @@ export function VoucherRun({ vouchers, nowIso, startRun }: { vouchers: Voucher[]
   const mine = useMemo(() => runList(vouchers, profile, claims, now), [vouchers, profile, claims, now]);
   const items: RunItem[] = useMemo(() => {
     if (!showAll) return mine;
-    const mineIds = new Set(mine.map(i => i.voucher.id));
-    const others = vouchers
-      .filter(v => !mineIds.has(v.id) && isActive(v, now) && !isReportedDead(v))
-      .map(v => ({ voucher: v, claimed: false }));
-    return [...mine, ...others];
+    const ids = new Set(mine.map(i => i.voucher.id));
+    return [...mine, ...vouchers
+      .filter(v => !ids.has(v.id) && isActive(v, now) && !isReportedDead(v))
+      .map(v => ({ voucher: v, claimed: false }))];
   }, [mine, showAll, vouchers, now]);
 
-  const visible = platform === 'all' ? items : items.filter(i => i.voucher.platform === platform);
+  const toClaim = items.filter(i => i.voucher.needsClaim);
+  const automatic = items.filter(i => !i.voucher.needsClaim);
+  const visible = (list: RunItem[]) => (platform === 'all' ? list : list.filter(i => i.voucher.platform === platform));
   const claimable = mine.filter(i => i.voucher.needsClaim);
   const done = claimable.filter(i => i.claimed).length;
   const queue = claimable.filter(i => !i.claimed && !skipped.includes(i.voucher.id));
   const next = queue[0];
+  const hiddenCount = vouchers.filter(v => isActive(v, now) && !isReportedDead(v)).length - mine.length;
 
   function setClaimed(id: string, on: boolean) {
     const nextClaims = { ...claims };
@@ -44,53 +46,62 @@ export function VoucherRun({ vouchers, nowIso, startRun }: { vouchers: Voucher[]
     setClaims(nextClaims);
   }
 
-  const hiddenCount = vouchers.filter(v => isActive(v, now) && !isReportedDead(v)).length - mine.length;
-
   return (
-    <div className="flex flex-col gap-4">
-      <div className="card p-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <div className="text-lg font-bold">{done} of {claimable.length} claimed today</div>
-            <div className="text-xs text-muted">Ticks are saved on this device. Daily vouchers reset at midnight.</div>
+    <div className="flex flex-col gap-5">
+      <div className="card flex items-center gap-4 p-4">
+        <div className="min-w-0 flex-1">
+          <div className="text-lg font-bold tabular">{done} / {claimable.length} claimed</div>
+          <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-surface-2" aria-hidden>
+            <div className="h-full rounded-full bg-good transition-all" style={{ width: `${claimable.length ? (done / claimable.length) * 100 : 100}%` }} />
           </div>
-          {queue.length > 0 && !running && <button type="button" className="btn" onClick={() => setRunning(true)}>Start the run</button>}
-          {running && <button type="button" className="btn-ghost" onClick={() => setRunning(false)}>Stop</button>}
         </div>
-        <div className="mt-3 h-2 overflow-hidden rounded-full bg-surface-2">
-          <div className="h-full rounded-full bg-good transition-all" style={{ width: `${claimable.length ? (done / claimable.length) * 100 : 100}%` }} />
-        </div>
+        {running
+          ? <button type="button" className="btn-ghost" onClick={() => setRunning(false)}>Stop</button>
+          : queue.length > 0 && <button type="button" className="btn" onClick={() => setRunning(true)}>Start run</button>}
       </div>
 
-      <div className="flex gap-2 overflow-x-auto pb-1" role="group" aria-label="Filter by platform">
-        {(['all', ...PLATFORM_IDS] as const).map(p => {
-          const count = p === 'all' ? items.length : items.filter(i => i.voucher.platform === p).length;
-          return (
-            <button key={p} type="button" aria-pressed={platform === p} onClick={() => setPlatform(p)}
-              className="btn-ghost shrink-0 aria-pressed:bg-btn! aria-pressed:text-btn-ink! aria-pressed:border-btn!">
-              {p === 'all' ? 'All' : PLATFORMS[p].name} <span className="opacity-70">{count}</span>
-            </button>
-          );
-        })}
+      <div className="-mx-4 flex gap-1.5 overflow-x-auto px-4" role="group" aria-label="Filter by app">
+        {(['all', ...PLATFORM_IDS] as const).map(p => (
+          <button key={p} type="button" aria-pressed={platform === p} onClick={() => setPlatform(p)}
+            className="flex shrink-0 items-center gap-1.5 rounded-full border border-line bg-surface px-3 py-1.5 text-sm font-medium text-ink-2 aria-pressed:border-btn aria-pressed:bg-btn aria-pressed:text-btn-ink">
+            {p !== 'all' && <PlatformDot platform={p} size={6} />}
+            {p === 'all' ? 'All apps' : PLATFORMS[p].name}
+          </button>
+        ))}
       </div>
 
-      {hiddenCount > 0 && (
-        <label className="flex items-center gap-2 text-sm text-ink-2">
-          <input type="checkbox" checked={showAll} onChange={e => setShowAll(e.target.checked)} className="h-4 w-4" />
-          Also show {hiddenCount} offer{hiddenCount === 1 ? '' : 's'} for cards or new users that don&apos;t match <Link href="/me" className="underline">your profile</Link>
-        </label>
+      <section>
+        <h2 className="mb-2 text-base font-bold">To claim</h2>
+        <ul className={`card divide-y divide-line overflow-hidden ${running ? 'mb-48' : ''}`}>
+          {visible(toClaim).map(item => (
+            <VoucherRow key={item.voucher.id} item={item} now={now} highlight={running && next?.voucher.id === item.voucher.id}
+              eligible={mine.some(m => m.voucher.id === item.voucher.id)} onToggle={on => setClaimed(item.voucher.id, on)} />
+          ))}
+          {visible(toClaim).length === 0 && <li className="p-4 text-sm text-ink-2">Nothing to claim here right now.</li>}
+        </ul>
+      </section>
+
+      {visible(automatic).length > 0 && (
+        <section>
+          <h2 className="text-base font-bold">Applied automatically</h2>
+          <p className="mb-2 text-sm text-muted">Card promos and cashback. Nothing to claim; prices already include them.</p>
+          <ul className="card divide-y divide-line overflow-hidden">
+            {visible(automatic).map(item => (
+              <VoucherRow key={item.voucher.id} item={item} now={now} highlight={false}
+                eligible={mine.some(m => m.voucher.id === item.voucher.id)} onToggle={() => {}} />
+            ))}
+          </ul>
+        </section>
       )}
 
-      <ul className={`flex flex-col gap-2 ${running ? 'pb-48' : ''}`}>
-        {visible.map(item => (
-          <VoucherCard key={item.voucher.id} item={item} now={now} eligible={mine.some(m => m.voucher.id === item.voucher.id)} onToggle={on => setClaimed(item.voucher.id, on)} highlight={running && next?.voucher.id === item.voucher.id} />
-        ))}
-        {visible.length === 0 && <li className="card p-4 text-sm text-ink-2">No vouchers here right now.</li>}
-      </ul>
-
-      <p className="text-sm text-ink-2">
-        Found one we&apos;re missing? <Link href="/post?tab=voucher" className="font-semibold underline">Share a voucher</Link>
-      </p>
+      <div className="flex flex-col gap-2 text-sm text-muted">
+        {hiddenCount > 0 && (
+          <button type="button" className="self-start underline" onClick={() => setShowAll(s => !s)}>
+            {showAll ? 'Hide' : 'Show'} {hiddenCount} offers that need a card or new account you don&apos;t have
+          </button>
+        )}
+        <span>Found one we&apos;re missing? <Link href="/post?tab=voucher" className="font-semibold text-ink underline">Share a voucher</Link></span>
+      </div>
 
       {running && (
         <div className="fixed inset-x-0 bottom-16 z-40 px-3 md:bottom-4" role="dialog" aria-label="Voucher run">
@@ -98,20 +109,20 @@ export function VoucherRun({ vouchers, nowIso, startRun }: { vouchers: Voucher[]
             {next ? (
               <>
                 <div className="flex items-center justify-between text-xs text-muted">
-                  <span>Next · {queue.length} left</span>
-                  <PlatformBadge platform={next.voucher.platform} size="sm" />
+                  <span className="inline-flex items-center gap-1.5"><PlatformDot platform={next.voucher.platform} size={6} />{PLATFORMS[next.voucher.platform].name}</span>
+                  <span>{queue.length} left</span>
                 </div>
-                <div className="mt-1 font-bold">{describeVoucher(next.voucher).headline} · {next.voucher.title}</div>
-                <div className="mt-0.5 text-xs text-ink-2">{next.voucher.claimSteps}</div>
-                <div className="mt-3 grid grid-cols-3 gap-2">
-                  <a href={next.voucher.claimUrl} target="_blank" rel="noopener noreferrer" className="btn px-2!">Open ↗</a>
-                  <button type="button" className="btn-ghost min-h-10!" onClick={() => setClaimed(next.voucher.id, true)}>✓ Claimed</button>
+                <div className="mt-1 text-lg font-bold">{describeVoucher(next.voucher).headline}</div>
+                <div className="text-sm text-ink-2">{next.voucher.claimSteps}</div>
+                <div className="mt-3 grid grid-cols-[2fr_1.4fr_1fr] gap-2">
+                  <a href={next.voucher.claimUrl} target="_blank" rel="noopener noreferrer" className="btn px-2!">Open app ↗</a>
+                  <button type="button" className="btn-ghost min-h-10!" onClick={() => setClaimed(next.voucher.id, true)}>✓ Got it</button>
                   <button type="button" className="btn-ghost min-h-10!" onClick={() => setSkipped(s => [...s, next.voucher.id])}>Skip</button>
                 </div>
               </>
             ) : (
               <div className="flex items-center justify-between gap-3">
-                <div className="font-bold">Run finished 🎉 {skipped.length > 0 && <span className="text-sm font-normal text-muted">({skipped.length} skipped)</span>}</div>
+                <div className="font-bold">All done 🎉 {skipped.length > 0 && <span className="text-sm font-normal text-muted">({skipped.length} skipped)</span>}</div>
                 <button type="button" className="btn-ghost" onClick={() => { setRunning(false); setSkipped([]); }}>Close</button>
               </div>
             )}
@@ -122,47 +133,44 @@ export function VoucherRun({ vouchers, nowIso, startRun }: { vouchers: Voucher[]
   );
 }
 
-function VoucherCard({ item, now, eligible, onToggle, highlight }: {
+function VoucherRow({ item, now, eligible, onToggle, highlight }: {
   item: RunItem; now: Date; eligible: boolean; onToggle: (on: boolean) => void; highlight: boolean;
 }) {
   const v = item.voucher;
   const { headline, conditions } = describeVoucher(v);
   const card = v.cardId ? CARDS.find(c => c.id === v.cardId)?.name : undefined;
+  const facts = [
+    ...conditions,
+    ...(card ? [card] : []),
+    ...(v.resetsDaily ? ['Daily'] : []),
+    ...(v.endsAt ? [`ends ${relativeTime(v.endsAt, now)}`] : []),
+  ];
   return (
-    <li className={`card p-3 transition-shadow ${highlight ? 'ring-2 ring-ink' : ''} ${item.claimed ? 'opacity-60' : ''}`}>
-      <div className="flex items-start gap-3">
-        <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-            <PlatformBadge platform={v.platform} size="sm" />
-            <span className="chip">{SLOT_LABEL[v.slot]}</span>
-            {v.resetsDaily && <span className="chip">Daily</span>}
-            <SourceTag source={v.source} />
-          </div>
-          <div className="mt-1.5 text-lg font-bold leading-tight">{headline}</div>
-          <div className="text-sm text-ink-2">{v.title}</div>
-          <div className="mt-1 flex flex-wrap gap-1.5">
-            {conditions.map(c => <span key={c} className="chip">{c}</span>)}
-            {card && <span className="chip">{card}</span>}
-            {v.endsAt && <span className="chip">Ends {relativeTime(v.endsAt, now)}</span>}
-            {!eligible && <span className="chip bg-warn-bg!">Doesn&apos;t match your profile</span>}
-          </div>
-          <p className="mt-1.5 text-xs text-muted">{v.claimSteps}</p>
+    <li className={`flex gap-3 px-4 py-3 ${highlight ? 'bg-good-bg' : ''}`}>
+      {v.needsClaim ? (
+        <button type="button" aria-pressed={item.claimed} aria-label={item.claimed ? 'Claimed, tap to undo' : 'Mark as claimed'}
+          onClick={() => onToggle(!item.claimed)}
+          className={`mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-full border-2 text-sm font-bold ${item.claimed ? 'border-good bg-good text-white' : 'border-line text-transparent hover:border-ink-2'}`}>
+          ✓
+        </button>
+      ) : (
+        <span aria-hidden className="mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-full bg-surface-2 text-xs">auto</span>
+      )}
+      <div className={`min-w-0 flex-1 ${item.claimed ? 'opacity-50' : ''}`}>
+        <div className="flex items-center gap-1.5 text-xs text-muted">
+          <PlatformDot platform={v.platform} size={6} />
+          {PLATFORMS[v.platform].name} · {SLOT_LABEL[v.slot]}
+          {!eligible && <span className="text-bad">· not for you</span>}
         </div>
+        <div className="mt-0.5 font-bold">{headline}</div>
+        {facts.length > 0 && <div className="text-xs text-muted">{facts.join(' · ')}</div>}
+        <details className="mt-1 text-xs">
+          <summary className="cursor-pointer text-ink-2 underline-offset-2 hover:underline">How to get it</summary>
+          <p className="mt-1 text-ink-2">{v.claimSteps}</p>
+          <div className="mt-2"><VoucherVotes voucherId={v.id} works={v.worksVotes} expired={v.expiredVotes} /></div>
+        </details>
       </div>
-      <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
-        <VoucherVotes voucherId={v.id} works={v.worksVotes} expired={v.expiredVotes} />
-        <div className="flex gap-2">
-          <a href={v.claimUrl} target="_blank" rel="noopener noreferrer" className="btn-ghost">Open {PLATFORMS[v.platform].name} ↗</a>
-          {v.needsClaim ? (
-            <button type="button" aria-pressed={item.claimed} onClick={() => onToggle(!item.claimed)}
-              className={item.claimed ? 'btn-ghost text-good!' : 'btn min-h-9!'}>
-              {item.claimed ? '✓ Claimed' : 'Mark claimed'}
-            </button>
-          ) : (
-            <span className="chip self-center">Applies at checkout</span>
-          )}
-        </div>
-      </div>
+      <a href={v.claimUrl} target="_blank" rel="noopener noreferrer" className="btn-ghost shrink-0 self-start min-h-8! px-3! text-xs!">Open ↗</a>
     </li>
   );
 }

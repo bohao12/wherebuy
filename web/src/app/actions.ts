@@ -8,6 +8,7 @@ import { z } from 'zod';
 import { getRepo } from '@/lib/server';
 import { isPlatformUrl, parseProductLink } from '@/lib/links';
 import { parseDollars } from '@/lib/money';
+import { MAX_PROOF_BYTES, detectImageType, saveProof } from '@/lib/proof';
 import { CARDS, PLATFORM_IDS, PLATFORMS } from '@/lib/platforms';
 import type { PlatformId } from '@/lib/types';
 
@@ -78,6 +79,13 @@ export async function submitReport(_prev: FormState, form: FormData): Promise<Fo
   const parsed = reportSchema.safeParse(Object.fromEntries(form));
   if (!parsed.success) return { error: firstError(parsed.error) };
   const d = parsed.data;
+  const proof = form.get('proof');
+  if (!(proof instanceof File) || proof.size === 0) {
+    return { error: 'Add a screenshot of your checkout or order showing the final price.' };
+  }
+  if (proof.size > MAX_PROOF_BYTES) return { error: 'The screenshot is too large (max 3 MB).' };
+  const proofBytes = new Uint8Array(await proof.arrayBuffer());
+  if (!detectImageType(proofBytes)) return { error: 'The screenshot must be a PNG, JPEG or WebP image.' };
   const repo = getRepo();
   const now = new Date();
   let productId = d.productId || undefined;
@@ -102,9 +110,11 @@ export async function submitReport(_prev: FormState, form: FormData): Promise<Fo
     }
   }
 
+  const saved = saveProof(proofBytes);
+  if ('error' in saved) return { error: saved.error };
   repo.addReport({
     productId, platform: where, paidCents: d.paid, listedCents: d.listed,
-    howNote: d.howNote, nickname: d.nickname || 'anonymous',
+    howNote: d.howNote, nickname: d.nickname || 'anonymous', proofId: saved.id,
   }, now);
   redirect(`/p/${encodeURIComponent(productId)}?thanks=report#reports`);
 }

@@ -78,7 +78,8 @@ CREATE TABLE IF NOT EXISTS reports (
   nickname TEXT NOT NULL DEFAULT '',
   source TEXT NOT NULL,
   helpful_votes INTEGER NOT NULL DEFAULT 0,
-  created_at TEXT NOT NULL
+  created_at TEXT NOT NULL,
+  proof_id TEXT
 );
 CREATE INDEX IF NOT EXISTS reports_product ON reports(product_id, created_at);
 
@@ -92,9 +93,18 @@ CREATE TABLE IF NOT EXISTS votes (
 );
 `;
 
+/** Columns added after the first release, applied to older databases. */
+const ADDED_COLUMNS: [table: string, column: string, type: string][] = [
+  ['reports', 'proof_id', 'TEXT'],
+];
+
 export function migrate(db: DB): void {
   db.pragma('foreign_keys = ON');
   db.exec(SCHEMA);
+  for (const [table, column, type] of ADDED_COLUMNS) {
+    const cols = db.prepare(`PRAGMA table_info(${table})`).all() as { name: string }[];
+    if (!cols.some(c => c.name === column)) db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${type}`);
+  }
 }
 
 export function defaultDbPath(): string {

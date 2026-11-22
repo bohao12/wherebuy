@@ -35,9 +35,9 @@ To try it on your phone, run `npm run dev` and open `http://<your-computer's-LAN
 
 | Page | Purpose |
 | --- | --- |
-| **Compare** (`/`, `/search`, `/p/[id]`) | Search, or paste a product link. Each store is ranked by final price, with a breakdown, a 90-day price history and community price reports. |
-| **Vouchers** (`/vouchers`) | Today's voucher run: every voucher across the five apps in one list. "Start the run" steps through them one at a time: open the app, claim, tick. Ticks reset daily for daily vouchers. |
-| **Post** (`/post`) | Post the price you paid (paste a link; new items are created automatically), add a store link to a comparison, or share a voucher. |
+| **Compare** (`/`, `/search`, `/p/[id]`) | Search, or paste a product link. The page leads with your best price; other stores are one row each (tap for the breakdown). Below: deals people found and a 90-day price history. |
+| **Vouchers** (`/vouchers`) | Every voucher across the five apps in one list: tick the circle once claimed, **Open ↗** jumps into the app. "Start run" steps through them one at a time. Card promos and cashback are listed separately as automatic. Daily vouchers reset at midnight. |
+| **Post** (`/post`) | Post a deal: **checkout screenshot (required)**, the link, and what you paid. New items are created automatically. Also add a store link to a comparison, or share a voucher. |
 | **Me** (`/me`) | Your cards/wallets and new-user status, so prices include promos you can actually use. Stored only in your browser. |
 
 ## Project layout
@@ -47,9 +47,11 @@ web/                      New app (Next.js 16, React 19, Tailwind 4, SQLite)
   src/lib/pricing.ts      Final-price engine: best voucher stack per listing
   src/lib/links.ts        Reads product links (Shopee/Lazada/Amazon/Taobao/Qoo10) without fetching them
   src/lib/vouchers.ts     Voucher run list and descriptions
-  src/lib/repo.ts, db.ts  SQLite schema and data access
+  src/lib/repo.ts, db.ts  SQLite schema (with small migrations) and data access
+  src/lib/proof.ts        Screenshot proof: byte-checked PNG/JPEG/WebP, stored in web/data/proofs
   src/lib/seed.ts         Sample data (marked "Sample" in the UI)
   src/app/actions.ts      Server actions: post price, add listing, share voucher, votes
+  src/app/proof/[id]      Serves proof screenshots
   src/app/**/page.tsx     Pages
   src/components/         UI (Compare table, price chart, voucher run, forms)
 docs/DESIGN.md            Why it's built this way, the pricing algorithm, data sources, roadmap
@@ -59,12 +61,24 @@ old/                      Previous prototype (browser bot + Expo app), kept for 
 ## Data honesty
 
 - **Sample** rows are examples so the app is usable on day one, not live prices.
-- **Community** rows are user posts. Vouchers with 3+ "expired" votes (and more expired than works) drop out of the maths.
+- **Community** deals need a checkout screenshot as proof (like 什么值得买). The browser shrinks it to 1600px and
+  re-encodes it, which removes hidden photo data such as GPS location. Users are asked to cover their name, phone and address.
+- Vouchers with 3+ "expired" votes (and more expired than works) drop out of the maths.
 - **Live** data from official affiliate APIs is the planned next step (see `docs/DESIGN.md`).
 
 Always confirm the final amount at the platform's checkout. Vouchers run out, and some are personalised per account.
 
+## Configuration
+
+| Variable | Default | Purpose |
+| --- | --- | --- |
+| `DATABASE_PATH` | `web/data/wherebuy.db` | SQLite file |
+| `PROOF_DIR` | `web/data/proofs` | Uploaded screenshots |
+
+Both live under `web/data/`, which is git-ignored. Back it up if you host the app.
+
 ## Before going public
 
-This is a working single-server MVP. Before real users: add moderation and rate limiting for posts, spam protection,
-a hosted database with backups, and review each platform's affiliate and brand terms.
+This is a working single-server MVP. Before real users: add moderation (review screenshots, hide bad posts), rate
+limiting and spam protection, a hosted database and file storage with backups, and review each platform's affiliate
+and brand terms. See "Getting data without waiting for users" in `docs/DESIGN.md` for the launch plan.

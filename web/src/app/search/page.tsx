@@ -7,7 +7,7 @@ import { getRepo } from '@/lib/server';
 import { parseProductLink } from '@/lib/links';
 import { PLATFORMS, PLATFORM_IDS } from '@/lib/platforms';
 import { summarize } from '@/lib/summaries';
-import { ProductCard } from '@/components/ProductCard';
+import { ProductRow } from '@/components/ProductCard';
 import { SearchBox } from '@/components/SearchBox';
 import { Notice, PlatformBadge } from '@/components/ui';
 
@@ -37,7 +37,7 @@ async function Results({ searchParams }: { searchParams: PageProps<'/search'>['s
   const summaries = summarize(repo, products, repo.allVouchers(), new Date());
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="mx-auto flex max-w-2xl flex-col gap-5">
       <SearchBox defaultValue={link ? '' : q} />
 
       {link && 'shortLink' in link && (
@@ -64,8 +64,8 @@ async function Results({ searchParams }: { searchParams: PageProps<'/search'>['s
             {q ? <>Results for “{q}”</> : 'All products'} <span className="text-sm font-normal text-muted">({summaries.length})</span>
           </h1>
           {summaries.length > 0 ? (
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-              {summaries.map(s => <ProductCard key={s.product.id} summary={s} />)}
+            <div className="card divide-y divide-line overflow-hidden">
+              {summaries.map(s => <ProductRow key={s.product.id} summary={s} />)}
             </div>
           ) : (
             <div className="card p-4 text-sm text-ink-2">

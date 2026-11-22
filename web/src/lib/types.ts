@@ -116,6 +116,8 @@ export interface PriceReport {
   source: DataSource;
   helpfulVotes: number;
   createdAt: string;
+  /** Screenshot of the checkout as proof (community reports). */
+  proofId?: string;
 }
 
 export interface PricePoint {

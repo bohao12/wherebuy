@@ -2,11 +2,11 @@
 
 import Link from 'next/link';
 import { useMemo } from 'react';
-import { PLATFORMS } from '@/lib/platforms';
 import type { Voucher } from '@/lib/types';
 import { useClaims, useProfile } from '@/lib/useLocal';
 import { runList } from '@/lib/vouchers';
 
+/** Compact "today's vouchers" strip for the home page. */
 export function VoucherRunCard({ vouchers, nowIso }: { vouchers: Voucher[]; nowIso: string }) {
   const [profile] = useProfile();
   const [claims] = useClaims();
@@ -14,34 +14,21 @@ export function VoucherRunCard({ vouchers, nowIso }: { vouchers: Voucher[]; nowI
     () => runList(vouchers, profile, claims, new Date(nowIso)).filter(i => i.voucher.needsClaim),
     [vouchers, profile, claims, nowIso],
   );
-  const left = items.filter(i => !i.claimed);
-  const apps = new Set(left.map(i => i.voucher.platform));
-  const done = items.length - left.length;
-  const pct = items.length ? Math.round((done / items.length) * 100) : 100;
+  const done = items.filter(i => i.claimed).length;
+  const left = items.length - done;
+  const pct = items.length ? (done / items.length) * 100 : 100;
 
   return (
-    <section className="card flex flex-col gap-3 p-4 sm:flex-row sm:items-center">
-      <div className="flex-1">
-        <div className="text-xs font-bold uppercase tracking-wide text-muted">Today&apos;s voucher run</div>
-        <div className="mt-1 text-lg font-bold">
-          {left.length
-            ? `${left.length} voucher${left.length === 1 ? '' : 's'} to claim across ${apps.size} app${apps.size === 1 ? '' : 's'}`
-            : 'All claimed for today 🎉'}
+    <Link href="/vouchers?run=1" className="card flex items-center gap-4 p-4 hover:bg-surface-2">
+      <div aria-hidden className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-good-bg text-xl">🎟️</div>
+      <div className="min-w-0 flex-1">
+        <div className="font-semibold">{left ? `${left} vouchers to claim today` : 'All vouchers claimed today'}</div>
+        <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-surface-2" aria-hidden>
+          <div className="h-full rounded-full bg-good" style={{ width: `${pct}%` }} />
         </div>
-        <div className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-xs text-ink-2">
-          {[...apps].map(p => (
-            <span key={p} className="inline-flex items-center gap-1">
-              <span aria-hidden className="h-2 w-2 rounded-full" style={{ background: PLATFORMS[p].color }} />
-              {PLATFORMS[p].name} · {left.filter(i => i.voucher.platform === p).length}
-            </span>
-          ))}
-        </div>
-        <div className="mt-3 h-2 overflow-hidden rounded-full bg-surface-2" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label="Vouchers claimed today">
-          <div className="h-full rounded-full bg-good transition-all" style={{ width: `${pct}%` }} />
-        </div>
-        <div className="mt-1 text-xs text-muted">{done} of {items.length} claimed</div>
+        <div className="mt-1 text-xs text-muted">{done} of {items.length} claimed · all apps in one list</div>
       </div>
-      <Link href="/vouchers?run=1" className="btn">{left.length ? 'Start the run' : 'See vouchers'}</Link>
-    </section>
+      <span className="btn shrink-0 min-h-9! px-4!">{left ? 'Start' : 'View'}</span>
+    </Link>
   );
 }

@@ -9,13 +9,10 @@ export const metadata: Metadata = { title: 'Voucher run' };
 
 export default function VouchersPage({ searchParams }: PageProps<'/vouchers'>) {
   return (
-    <div className="flex flex-col gap-4">
+    <div className="mx-auto flex max-w-2xl flex-col gap-4">
       <div>
-        <h1 className="text-2xl font-bold tracking-tight">Voucher run</h1>
-        <p className="mt-1 max-w-2xl text-sm text-ink-2">
-          Every voucher worth claiming today, from all five apps, in one list. Tap <strong>Open</strong> to jump into the
-          app, claim it there, then tick it off. Card promos and cashback apply at checkout, so there&apos;s nothing to claim.
-        </p>
+        <h1 className="text-2xl font-bold tracking-tight">Today&apos;s vouchers</h1>
+        <p className="mt-1 text-sm text-ink-2">Open the app, claim, tick. Every app in one list.</p>
       </div>
       <Suspense fallback={<div className="card h-40 animate-pulse" aria-busy="true" />}>
         <RunData searchParams={searchParams} />

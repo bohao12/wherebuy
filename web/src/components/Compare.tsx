@@ -7,7 +7,7 @@ import { formatSGD } from '@/lib/money';
 import { CARDS, PLATFORMS, SLOT_LABEL } from '@/lib/platforms';
 import type { Listing, PriceQuote, Voucher } from '@/lib/types';
 import { useProfile } from '@/lib/useLocal';
-import { PlatformBadge, SourceTag } from './ui';
+import { PlatformDot } from './ui';
 
 interface Props {
   listings: Listing[];
@@ -16,7 +16,7 @@ interface Props {
 }
 
 export function Compare({ listings, vouchers, nowIso }: Props) {
-  const [profile, , hydrated] = useProfile();
+  const [profile] = useProfile();
   const [quantity, setQuantity] = useState(1);
   const now = useMemo(() => new Date(nowIso), [nowIso]);
 
@@ -27,142 +27,147 @@ export function Compare({ listings, vouchers, nowIso }: Props) {
 
   // Would a card the shopper hasn't told us about make the best price lower?
   const cardHint = useMemo(() => {
-    const allCards = { ...profile, cards: CARDS.map(c => c.id) };
-    const best = compareListings(listings, vouchers, allCards, { now, quantity })[0];
+    const best = compareListings(listings, vouchers, { ...profile, cards: CARDS.map(c => c.id) }, { now, quantity })[0];
     if (!best || !quotes[0] || best.effectiveCents >= quotes[0].effectiveCents) return null;
-    const missing = best.applied.map(a => a.voucher.cardId).filter((c): c is string => !!c && !profile.cards.includes(c));
-    const names = missing.map(id => CARDS.find(c => c.id === id)?.name ?? id);
-    return { names, cents: best.effectiveCents, platform: best.listing.platform };
+    const ids = best.applied.map(a => a.voucher.cardId).filter((c): c is string => !!c && !profile.cards.includes(c));
+    return { names: ids.map(id => CARDS.find(c => c.id === id)?.name ?? id), cents: best.effectiveCents };
   }, [listings, vouchers, profile, now, quantity, quotes]);
 
-  if (!listings.length) {
+  if (!quotes.length) {
     return <div className="card p-4 text-sm text-ink-2">No store prices yet. Add one with a product link.</div>;
   }
-
-  const using = [
-    ...profile.cards.map(id => CARDS.find(c => c.id === id)?.name ?? id),
-    ...profile.newUserOn.map(p => `new on ${PLATFORMS[p].name}`),
-  ];
+  const [best, ...rest] = quotes;
 
   return (
-    <section aria-labelledby="compare-h" className="flex flex-col gap-3">
-      <div className="flex flex-wrap items-end justify-between gap-2">
-        <div>
-          <h2 id="compare-h" className="text-lg font-bold">Your price at each store</h2>
-          <p className="text-xs text-muted">
-            After the best voucher stack you can claim today
-            {hydrated && using.length ? <> · using {using.join(', ')}</> : <> · <Link href="/me" className="underline">add your cards</Link> for card promos</>}
-          </p>
-        </div>
-        <div className="flex items-center gap-2 text-sm">
-          <span className="text-ink-2">Qty</span>
-          <div className="flex items-center rounded-full border border-line bg-surface">
-            <button type="button" aria-label="Fewer" className="h-9 w-9 text-lg disabled:opacity-40" disabled={quantity <= 1} onClick={() => setQuantity(q => Math.max(1, q - 1))}>−</button>
-            <span className="w-6 text-center font-semibold tabular" aria-live="polite">{quantity}</span>
-            <button type="button" aria-label="More" className="h-9 w-9 text-lg disabled:opacity-40" disabled={quantity >= 10} onClick={() => setQuantity(q => Math.min(10, q + 1))}>+</button>
-          </div>
-        </div>
-      </div>
+    <div className="flex flex-col gap-6">
+      <BestPrice quote={best} quantity={quantity} setQuantity={setQuantity} />
 
       {cardHint && (
-        <div className="rounded-xl bg-good-bg px-4 py-3 text-sm">
-          Have a <strong>{cardHint.names.join(' or ')}</strong>? You could pay <strong className="tabular">{formatSGD(cardHint.cents)}</strong> on{' '}
-          {PLATFORMS[cardHint.platform].name}. <Link href="/me" className="font-semibold underline">Add it in Me</Link>
-        </div>
+        <Link href="/me" className="-mt-3 flex items-center gap-2 rounded-xl px-1 text-sm text-ink-2 hover:text-ink">
+          <span aria-hidden>💳</span>
+          <span>With a {cardHint.names.join(' or ')}: <strong className="text-ink tabular">{formatSGD(cardHint.cents)}</strong></span>
+          <span className="ml-auto font-semibold underline">Add card</span>
+        </Link>
       )}
 
-      <ol className="flex flex-col gap-2">
-        {quotes.map((q, i) => <QuoteRow key={q.listing.id} quote={q} rank={i + 1} best={i === 0} />)}
-      </ol>
+      {rest.length > 0 && (
+        <section>
+          <h2 className="mb-2 text-base font-bold">Other stores</h2>
+          <ul className="card divide-y divide-line overflow-hidden">
+            {rest.map(q => <StoreRow key={q.listing.id} quote={q} />)}
+          </ul>
+        </section>
+      )}
+    </div>
+  );
+}
+
+function BestPrice({ quote: q, quantity, setQuantity }: { quote: PriceQuote; quantity: number; setQuantity: (n: number) => void }) {
+  const [open, setOpen] = useState(false);
+  const p = PLATFORMS[q.listing.platform];
+  const listed = q.merchandiseCents + q.shippingCents;
+  const saved = listed - q.effectiveCents;
+  return (
+    <section className="card p-5" aria-labelledby="best-h">
+      <div className="flex items-start justify-between gap-3">
+        <div id="best-h" className="text-xs font-semibold uppercase tracking-wide text-good">Best price for you</div>
+        <Qty value={quantity} onChange={setQuantity} />
+      </div>
+      <div className="mt-1 text-4xl font-bold tracking-tight tabular">{formatSGD(q.effectiveCents)}</div>
+      <div className="mt-1 flex items-center gap-1.5 text-sm">
+        <PlatformDot platform={q.listing.platform} />
+        <span className="font-semibold">{p.name}</span>
+        <span className="truncate text-muted">· {q.listing.sellerName}{q.listing.isMall ? ' · Mall' : ''}</span>
+      </div>
+      {saved > 0 && (
+        <div className="mt-0.5 text-sm text-ink-2">
+          <span className="font-semibold text-good">{formatSGD(saved)} off</span> the listed {formatSGD(listed)}
+        </div>
+      )}
+      <div className="mt-4 flex gap-2">
+        <a href={q.listing.url} target="_blank" rel="noopener noreferrer" className="btn flex-1">
+          {q.listing.source === 'sample' ? `Find on ${p.name}` : `Buy on ${p.name}`} ↗
+        </a>
+        <button type="button" className="btn-ghost min-h-10!" aria-expanded={open} onClick={() => setOpen(o => !o)}>
+          {open ? 'Hide' : 'How?'}
+        </button>
+      </div>
+      {open && <Breakdown quote={q} />}
     </section>
   );
 }
 
-function QuoteRow({ quote: q, rank, best }: { quote: PriceQuote; rank: number; best: boolean }) {
+function StoreRow({ quote: q }: { quote: PriceQuote }) {
   const listed = q.merchandiseCents + q.shippingCents;
-  const saved = listed - q.effectiveCents;
-  const toClaim = q.applied.filter(a => a.voucher.needsClaim);
-  const platform = PLATFORMS[q.listing.platform];
-
   return (
-    <li className={`card overflow-hidden ${best ? 'border-good! border-2!' : ''}`}>
-      <details className="group" open={best}>
-        <summary className="flex cursor-pointer list-none items-start gap-3 p-3 [&::-webkit-details-marker]:hidden">
-          <span className="mt-0.5 w-5 shrink-0 text-center text-sm font-bold text-muted tabular">{rank}</span>
+    <li>
+      <details className="group">
+        <summary className="flex cursor-pointer list-none items-center gap-3 px-4 py-3 hover:bg-surface-2 [&::-webkit-details-marker]:hidden">
+          <PlatformDot platform={q.listing.platform} size={10} />
           <div className="min-w-0 flex-1">
-            <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-              <PlatformBadge platform={q.listing.platform} />
-              {q.listing.isMall && <span className="chip">Mall</span>}
-              <SourceTag source={q.listing.source} />
-              {best && (
-                <span className="chip bg-good-bg! text-good! font-semibold!">
-                  <svg aria-hidden viewBox="0 0 16 16" width="12" height="12"><path d="M3 8.5l3 3 7-7" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></svg>
-                  Cheapest for you
-                </span>
-              )}
-            </div>
-            <div className="mt-0.5 truncate text-xs text-muted">{q.listing.sellerName}</div>
-            <div className="mt-1 text-xs text-ink-2">
-              Listed {formatSGD(listed)}
-              {q.applied.length > 0 && <> · {q.applied.length} voucher{q.applied.length === 1 ? '' : 's'}</>}
-              {toClaim.length > 0 && <> · {toClaim.length} to claim</>}
-            </div>
+            <div className="text-[15px] font-semibold">{PLATFORMS[q.listing.platform].name}</div>
+            <div className="truncate text-xs text-muted">{q.listing.sellerName}{q.listing.isMall ? ' · Mall' : ''}</div>
           </div>
-          <div className="shrink-0 text-right">
-            <div className="text-xl font-bold tabular">{formatSGD(q.effectiveCents)}</div>
-            {saved > 0 && <div className="text-xs font-semibold text-good tabular">−{formatSGD(saved)}</div>}
-            <div className="mt-0.5 text-[11px] text-muted group-open:hidden">Details ▾</div>
+          <div className="text-right">
+            <div className="font-bold tabular">{formatSGD(q.effectiveCents)}</div>
+            {listed !== q.effectiveCents && <div className="text-xs text-muted line-through tabular">{formatSGD(listed)}</div>}
           </div>
+          <span aria-hidden className="text-muted transition-transform group-open:rotate-90">›</span>
         </summary>
-
-        <div className="border-t border-line bg-surface-2/50 px-3 pb-3 pt-2 text-sm">
-          <dl className="grid grid-cols-[1fr_auto] gap-x-3 gap-y-1.5 tabular">
-            <dt className="text-ink-2">Item{q.quantity > 1 ? ` × ${q.quantity}` : ''}</dt>
-            <dd className="text-right">{formatSGD(q.merchandiseCents)}</dd>
-            <dt className="text-ink-2">Shipping</dt>
-            <dd className="text-right">{q.shippingCents ? formatSGD(q.shippingCents) : 'Free'}</dd>
-            {q.applied.filter(a => a.voucher.slot !== 'cashback').map(a => (
-              <AppliedLine key={a.voucher.id} title={`${SLOT_LABEL[a.voucher.slot]}: ${a.voucher.title}`} cents={a.savingCents} claimUrl={a.voucher.needsClaim ? a.voucher.claimUrl : undefined} platform={platform.name} />
-            ))}
-            <dt className="border-t border-line pt-1.5 font-semibold">You pay</dt>
-            <dd className="border-t border-line pt-1.5 text-right font-semibold">{formatSGD(q.payNowCents)}</dd>
-            {q.applied.filter(a => a.voucher.slot === 'cashback').map(a => (
-              <AppliedLine key={a.voucher.id} title={`${a.voucher.title}, credited later`} cents={a.savingCents} />
-            ))}
-            {q.cashbackCents > 0 && (
-              <>
-                <dt className="font-semibold">Effective cost</dt>
-                <dd className="text-right font-semibold">{formatSGD(q.effectiveCents)}</dd>
-              </>
-            )}
-          </dl>
-          <div className="mt-3 flex flex-wrap gap-2">
-            <a href={q.listing.url} target="_blank" rel="noopener noreferrer" className="btn">
-              {q.listing.source === 'sample' ? `Find it on ${platform.name}` : `Buy on ${platform.name}`} ↗
-            </a>
-            {toClaim.length > 0 && <Link href="/vouchers?run=1" className="btn-ghost">Claim vouchers first</Link>}
-          </div>
-          {q.listing.source === 'sample' && (
-            <p className="mt-2 text-xs text-muted">Sample listing: the button opens a {platform.name} search for this item.</p>
-          )}
+        <div className="px-4 pb-4">
+          <Breakdown quote={q} />
+          <a href={q.listing.url} target="_blank" rel="noopener noreferrer" className="btn-ghost mt-3">
+            {q.listing.source === 'sample' ? 'Find' : 'Buy'} on {PLATFORMS[q.listing.platform].name} ↗
+          </a>
         </div>
       </details>
     </li>
   );
 }
 
-function AppliedLine({ title, cents, claimUrl, platform }: { title: string; cents: number; claimUrl?: string; platform?: string }) {
+function Breakdown({ quote: q }: { quote: PriceQuote }) {
+  const discounts = q.applied.filter(a => a.voucher.slot !== 'cashback');
+  const cashback = q.applied.filter(a => a.voucher.slot === 'cashback');
+  return (
+    <dl className="mt-4 grid grid-cols-[1fr_auto] gap-x-4 gap-y-2 border-t border-line pt-3 text-sm tabular">
+      <dt className="text-ink-2">Price{q.quantity > 1 ? ` × ${q.quantity}` : ''}</dt>
+      <dd className="text-right">{formatSGD(q.merchandiseCents)}</dd>
+      <dt className="text-ink-2">Shipping</dt>
+      <dd className="text-right">{q.shippingCents ? formatSGD(q.shippingCents) : 'Free'}</dd>
+      {discounts.map(a => (
+        <Line key={a.voucher.id} label={SLOT_LABEL[a.voucher.slot]} detail={a.voucher.title} cents={a.savingCents}
+          claimUrl={a.voucher.needsClaim ? a.voucher.claimUrl : undefined} />
+      ))}
+      <dt className="font-semibold">You pay</dt>
+      <dd className="text-right font-semibold">{formatSGD(q.payNowCents)}</dd>
+      {cashback.map(a => (
+        <Line key={a.voucher.id} label="Cashback later" detail={a.voucher.title} cents={a.savingCents} />
+      ))}
+    </dl>
+  );
+}
+
+function Line({ label, detail, cents, claimUrl }: { label: string; detail: string; cents: number; claimUrl?: string }) {
   return (
     <>
-      <dt className="min-w-0 text-ink-2">
-        <span className="break-words">{title}</span>
-        {claimUrl && (
-          <a href={claimUrl} target="_blank" rel="noopener noreferrer" className="ml-1.5 whitespace-nowrap text-xs font-semibold underline">
-            claim in {platform} ↗
-          </a>
-        )}
+      <dt className="min-w-0">
+        <div className="text-ink-2">{label}</div>
+        <div className="text-xs text-muted">
+          {detail}
+          {claimUrl && <> · <a href={claimUrl} target="_blank" rel="noopener noreferrer" className="font-semibold text-ink underline">claim ↗</a></>}
+        </div>
       </dt>
       <dd className="text-right font-semibold text-good">−{formatSGD(cents)}</dd>
     </>
+  );
+}
+
+function Qty({ value, onChange }: { value: number; onChange: (n: number) => void }) {
+  return (
+    <div className="flex items-center rounded-full border border-line text-sm" aria-label="Quantity">
+      <button type="button" aria-label="Fewer" className="h-8 w-8 disabled:opacity-30" disabled={value <= 1} onClick={() => onChange(Math.max(1, value - 1))}>−</button>
+      <span className="w-5 text-center font-semibold tabular" aria-live="polite">{value}</span>
+      <button type="button" aria-label="More" className="h-8 w-8 disabled:opacity-30" disabled={value >= 10} onClick={() => onChange(Math.min(10, value + 1))}>+</button>
+    </div>
   );
 }

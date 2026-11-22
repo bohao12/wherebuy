@@ -1,7 +1,9 @@
 'use client';
 
-import { useActionState, useState } from 'react';
-import { submitReport, type FormState } from '@/app/actions';
+import { useEffect, useState } from 'react';
+import { submitReport } from '@/app/actions';
+import { useKeepValuesForm } from '@/lib/useKeepValuesForm';
+import { shrinkImage } from '@/lib/shrinkImage';
 import { parseProductLink } from '@/lib/links';
 import { PLATFORMS } from '@/lib/platforms';
 import type { PlatformId, Product } from '@/lib/types';
@@ -14,15 +16,39 @@ interface Props {
 }
 
 export function ReportForm({ product, products = [], platforms }: Props) {
-  const [state, action, pending] = useActionState<FormState, FormData>(submitReport, {});
+  const [preview, setPreview] = useState<string | null>(null);
+  const { state, pending, onSubmit } = useKeepValuesForm(async (prev, form) => {
+    const file = form.get('proof');
+    if (file instanceof File && file.size > 0) form.set('proof', await shrinkImage(file));
+    return submitReport(prev, form);
+  });
+  useEffect(() => () => { if (preview) URL.revokeObjectURL(preview); }, [preview]);
   // Without a fixed product, the quickest path is pasting the link of what you bought.
   const [mode, setMode] = useState<'link' | 'pick'>(product ? 'pick' : 'link');
   const [link, setLink] = useState('');
   const parsed = link.trim() ? parseProductLink(link) : null;
 
   return (
-    <form action={action} className="flex flex-col gap-3">
+    <form method="post" onSubmit={onSubmit} className="flex flex-col gap-3">
       {product && <input type="hidden" name="productId" value={product.id} />}
+
+      <div>
+        <span className="label">Screenshot of the final price</span>
+        <label className="flex cursor-pointer items-center gap-3 rounded-xl border border-dashed border-line p-3 hover:bg-surface-2">
+          {preview ? (
+            // eslint-disable-next-line @next/next/no-img-element -- local preview of the chosen file
+            <img src={preview} alt="Chosen screenshot" className="h-20 w-20 rounded-lg object-cover object-top" />
+          ) : (
+            <span aria-hidden className="grid h-20 w-20 place-items-center rounded-lg bg-surface-2 text-2xl">📷</span>
+          )}
+          <span className="text-sm text-ink-2">
+            <span className="font-semibold text-ink">{preview ? 'Change screenshot' : 'Add checkout or order screenshot'}</span>
+            <br />Required, so others can trust the price. Hide your name, phone and address first.
+          </span>
+          <input type="file" name="proof" accept="image/png,image/jpeg,image/webp" required className="sr-only"
+            onChange={e => { const f = e.target.files?.[0]; setPreview(f ? URL.createObjectURL(f) : null); }} />
+        </label>
+      </div>
 
       {!product && mode === 'link' && (
         <>
@@ -93,7 +119,7 @@ export function ReportForm({ product, products = [], platforms }: Props) {
         <input id="r-nick" name="nickname" maxLength={30} className="field" placeholder="optional" autoComplete="nickname" />
       </div>
       {state.error && <p className="text-sm font-semibold text-bad" role="alert">{state.error}</p>}
-      <button type="submit" className="btn self-start" disabled={pending}>{pending ? 'Posting…' : 'Post my price'}</button>
+      <button type="submit" className="btn self-start" disabled={pending}>{pending ? 'Posting…' : 'Post deal'}</button>
     </form>
   );
 }
